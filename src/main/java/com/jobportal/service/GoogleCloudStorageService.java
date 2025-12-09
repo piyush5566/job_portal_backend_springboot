@@ -1,6 +1,7 @@
 package com.jobportal.service;
 
 import com.google.auth.oauth2.GoogleCredentials;
+import com.google.cloud.ReadChannel;
 import com.google.cloud.storage.Blob;
 import com.google.cloud.storage.BlobId;
 import com.google.cloud.storage.BlobInfo;
@@ -12,6 +13,7 @@ import org.slf4j.LoggerFactory;
 
 import java.io.FileInputStream;
 import java.io.InputStream;
+import java.nio.channels.Channels;
 import java.util.UUID;
 
 public class GoogleCloudStorageService implements StorageService {
@@ -33,52 +35,62 @@ public class GoogleCloudStorageService implements StorageService {
         this.useApplicationDefaultCredentials = useApplicationDefaultCredentials;
     }
 
-    private Storage storage;
+    private volatile Storage storage;
 
     /**
      * Initialize Google Cloud Storage client based on configuration
      */
     private Storage getStorage() throws Exception {
+        // First check (fast path) - no synchronization needed if already initialized
         if (storage != null) {
             return storage;
         }
 
-        StorageOptions.Builder builder = StorageOptions.newBuilder();
+        // Synchronize only when initialization is needed
+        synchronized (this) {
+            // Second check - ensure only one thread creates the instance
+            if (storage != null) {
+                return storage;
+            }
 
-        if (useApplicationDefaultCredentials) {
-            // Use Application Default Credentials (for GCP environments)
-            logger.info("Using Application Default Credentials for GCS authentication");
-            builder.setProjectId(projectId);
-            storage = builder.build().getService();
-        } else if (serviceAccountKeyPath != null && !serviceAccountKeyPath.trim().isEmpty()) {
-            // Use Service Account JSON key file
-            logger.info("Using Service Account key file for GCS authentication: {}", serviceAccountKeyPath);
-            GoogleCredentials credentials = GoogleCredentials.fromStream(
-                new FileInputStream(serviceAccountKeyPath)
-            );
-            builder.setProjectId(projectId)
-                   .setCredentials(credentials);
-            storage = builder.build().getService();
-        } else {
-            // Try to use environment variable for service account JSON
-            String serviceAccountJson = System.getenv("GCS_SERVICE_ACCOUNT_JSON");
-            if (serviceAccountJson != null && !serviceAccountJson.trim().isEmpty()) {
-                logger.info("Using Service Account JSON from environment variable for GCS authentication");
-                GoogleCredentials credentials = GoogleCredentials.fromStream(
-                    new java.io.ByteArrayInputStream(serviceAccountJson.getBytes())
-                );
+            StorageOptions.Builder builder = StorageOptions.newBuilder();
+
+            if (useApplicationDefaultCredentials) {
+                // Use Application Default Credentials (for GCP environments)
+                logger.info("Using Application Default Credentials for GCS authentication");
+                builder.setProjectId(projectId);
+                storage = builder.build().getService();
+            } else if (serviceAccountKeyPath != null && !serviceAccountKeyPath.trim().isEmpty()) {
+                // Use Service Account JSON key file
+                logger.info("Using Service Account key file for GCS authentication: {}", serviceAccountKeyPath);
+                GoogleCredentials credentials;
+                try (FileInputStream serviceAccountStream = new FileInputStream(serviceAccountKeyPath)) {
+                    credentials = GoogleCredentials.fromStream(serviceAccountStream);
+                }
                 builder.setProjectId(projectId)
                        .setCredentials(credentials);
                 storage = builder.build().getService();
             } else {
-                // Fall back to Application Default Credentials
-                logger.info("No explicit credentials found, using Application Default Credentials for GCS");
-                builder.setProjectId(projectId);
-                storage = builder.build().getService();
+                // Try to use environment variable for service account JSON
+                String serviceAccountJson = System.getenv("GCS_SERVICE_ACCOUNT_JSON");
+                if (serviceAccountJson != null && !serviceAccountJson.trim().isEmpty()) {
+                    logger.info("Using Service Account JSON from environment variable for GCS authentication");
+                    GoogleCredentials credentials = GoogleCredentials.fromStream(
+                        new java.io.ByteArrayInputStream(serviceAccountJson.getBytes())
+                    );
+                    builder.setProjectId(projectId)
+                           .setCredentials(credentials);
+                    storage = builder.build().getService();
+                } else {
+                    // Fall back to Application Default Credentials
+                    logger.info("No explicit credentials found, using Application Default Credentials for GCS");
+                    builder.setProjectId(projectId);
+                    storage = builder.build().getService();
+                }
             }
-        }
 
-        return storage;
+            return storage;
+        }
     }
 
     @Override
@@ -125,7 +137,8 @@ public class GoogleCloudStorageService implements StorageService {
             throw new Exception("File not found: " + filePath);
         }
 
-        return new java.io.ByteArrayInputStream(blob.getContent());
+        ReadChannel readChannel = blob.reader();
+        return Channels.newInputStream(readChannel);
     }
 
     @Override

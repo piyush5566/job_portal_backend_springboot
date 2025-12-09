@@ -11,13 +11,13 @@ echo ""
 
 # Patterns to detect potential secrets (excluding environment variable references)
 SECRET_PATTERNS=(
-  "password\s*=\s*[^${].*[^}]"
-  "secret\s*=\s*[^${].*[^}]"
-  "key\s*=\s*[^${].*[^}]"
-  "token\s*=\s*[^${].*[^}]"
-  "api[_-]?key\s*=\s*[^${].*[^}]"
-  "access[_-]?key\s*=\s*[^${].*[^}]"
-  "private[_-]?key\s*=\s*[^${].*[^}]"
+  "password\s*=\s*.+"
+  "secret\s*=\s*.+"
+  "key\s*=\s*.+"
+  "token\s*=\s*.+"
+  "api[_-]?key\s*=\s*.+"
+  "access[_-]?key\s*=\s*.+"
+  "private[_-]?key\s*=\s*.+"
 )
 
 # Files to scan
@@ -30,8 +30,14 @@ PROPERTY_FILES=(
 FOUND_SECRETS=0
 
 for file in "${PROPERTY_FILES[@]}"; do
-  # Handle glob patterns
-  for actual_file in $file; do
+  # Handle glob patterns safely - expand glob into array without word splitting on results
+  shopt -s nullglob
+  # Bash array assignment expands globs and keeps each match as its own element
+  expanded_files=($file)
+  shopt -u nullglob
+  
+  # Iterate over expanded files with proper quoting to preserve filenames with spaces
+  for actual_file in "${expanded_files[@]}"; do
     if [ -f "$actual_file" ]; then
       echo "Scanning $actual_file..."
       
@@ -52,7 +58,7 @@ done
 
 # Special check for Redis password property (should not exist)
 if [ -f "src/main/resources/application.properties" ]; then
-  if grep -q "spring.data.redis.password\s*=" src/main/resources/application.properties 2>/dev/null; then
+  if grep -Eq "spring.data.redis.password\s*=" src/main/resources/application.properties 2>/dev/null; then
     echo "  ❌ Redis password property found in application.properties"
     echo "     Redis password should be set via REDIS_PASSWORD environment variable only."
     FOUND_SECRETS=1
