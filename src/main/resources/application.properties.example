@@ -41,11 +41,40 @@ spring.jpa.properties.hibernate.format_sql=true
 jwt.secret=replace_this_with_a_strong_secret_key_that_is_at_least_32_bytes_long
 jwt.expiration.ms=86400000 # Token expiration time in milliseconds (e.g., 86400000ms = 24 hours)
 
+# Storage Provider Configuration
+# Options: "azure" or "gcs"
+# Default: "azure" (for backward compatibility)
+storage.provider=${STORAGE_PROVIDER:azure}
+
 # Azure Blob Storage Configuration
-# IMPORTANT: Replace with your actual Azure Storage connection string and container name.
-# These are used by AzureBlobService.java
-azure.storage.connection-string=YOUR_AZURE_STORAGE_CONNECTION_STRING_GOES_HERE
-azure.storage.container-name=YOUR_AZURE_STORAGE_CONTAINER_NAME_GOES_HERE
+# IMPORTANT: Set AZURE_STORAGE_CONNECTION_STRING and AZURE_STORAGE_CONTAINER_NAME environment variables.
+# NEVER store actual connection strings or credentials in this file.
+# For development, you can use defaults, but NEVER commit actual credentials to version control.
+azure.storage.connection-string=${AZURE_STORAGE_CONNECTION_STRING:YOUR_AZURE_STORAGE_CONNECTION_STRING_GOES_HERE}
+azure.storage.container-name=${AZURE_STORAGE_CONTAINER_NAME:YOUR_AZURE_STORAGE_CONTAINER_NAME_GOES_HERE}
+
+# Google Cloud Storage Configuration
+# IMPORTANT: Set GCS_PROJECT_ID, GCS_BUCKET_NAME, and authentication method via environment variables.
+# NEVER store actual credentials in this file or commit them to version control.
+# Authentication options:
+# 1. Service Account JSON key file: Set GCS_SERVICE_ACCOUNT_KEY_PATH to the file path
+# 2. Service Account JSON from environment: Set GCS_SERVICE_ACCOUNT_JSON environment variable with JSON content
+# 3. Application Default Credentials: Set GCS_USE_ADC=true (for GCP environments like Cloud Run, GCE, etc.)
+gcs.project-id=${GCS_PROJECT_ID:}
+gcs.bucket-name=${GCS_BUCKET_NAME:}
+gcs.service-account-key-path=${GCS_SERVICE_ACCOUNT_KEY_PATH:}
+gcs.use-application-default-credentials=${GCS_USE_ADC:false}
+
+# Redis Configuration
+# IMPORTANT: Set REDIS_HOST, REDIS_PORT, and REDIS_PASSWORD environment variables.
+# REDIS_PASSWORD is REQUIRED in production profiles and must be set via environment variable.
+# NEVER store Redis password in this file or commit it to version control.
+spring.data.redis.host=${REDIS_HOST:localhost}
+spring.data.redis.port=${REDIS_PORT:6379}
+spring.data.redis.timeout=2000ms
+spring.data.redis.lettuce.pool.max-active=8
+spring.data.redis.lettuce.pool.max-idle=8
+spring.data.redis.lettuce.pool.min-idle=0
 
 # Logging Configuration (Optional)
 # You can set logging levels for different packages if needed.

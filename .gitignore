@@ -3,6 +3,7 @@ target/
 !.mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
 !**/src/test/**/target/
+temp/
 
 ### STS ###
 .apt_generated
@@ -46,3 +47,9 @@ logs/
 Thumbs.db
 src/main/resources/application.properties
 src/test/java/com/jobportal/util/JwtSecretGenerator.class
+
+### Environment Variables ###
+.env
+.env.local
+.env.*.local
+src/main/resources/jobportal-480215-ed6b4c762ebe.json

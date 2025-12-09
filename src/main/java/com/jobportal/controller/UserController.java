@@ -4,19 +4,17 @@ import com.jobportal.model.User;
 import com.jobportal.service.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.InputStreamResource;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+import jakarta.validation.Valid;
 
-import java.io.InputStream;
 import java.util.List;
 
 @RestController
-@RequestMapping("/users")
+@RequestMapping("/api/users")
 public class UserController {
     @Autowired
     private UserService userService;
@@ -27,8 +25,8 @@ public class UserController {
     }
 
     @PostMapping
-    public User createUser(@RequestBody User user) {
-        return userService.createUser(user);
+    public ResponseEntity<?> createUser(@Valid @RequestBody com.jobportal.dto.UserRegistrationDTO registrationDTO) {
+        return userService.createUser(registrationDTO);
     }
 
     @GetMapping("/profile")
@@ -37,7 +35,7 @@ public class UserController {
     }
 
     @PutMapping("/profile")
-    public ResponseEntity<User> updateProfile(@AuthenticationPrincipal UserDetails userDetails, @RequestBody User updated) {
+    public ResponseEntity<User> updateProfile(@AuthenticationPrincipal UserDetails userDetails, @Valid @RequestBody com.jobportal.dto.UserUpdateDTO updated) {
         return userService.updateProfile(userDetails, updated);
     }
 
