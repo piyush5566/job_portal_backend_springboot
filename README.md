@@ -144,6 +144,34 @@ mvn spring-boot:run
 
 The server will start on port 8080 by default.
 
+## Docker Compose (backend + frontend)
+
+Run Postgres, Redis, the Spring Boot API, and the Vite frontend together via Compose.
+
+1. From the repo root, copy the sample env file and edit secrets:
+   ```bash
+   cp compose.env.example .env
+   ```
+   - Set `JWT_SECRET` to a strong value.
+   - Choose a storage provider with `STORAGE_PROVIDER` and fill Azure/GCS fields as needed.
+   - `REDIS_PASSWORD` is required because Redis runs with `--requirepass`.
+   - To allow your frontend origin, set `CORS_ALLOWED_ORIGINS` (comma-separated). Default allows localhost/127.0.0.1 on common dev ports.
+   - For GCS:
+     - Prefer `GCS_USE_ADC=true` when running on GCP with Workload Identity/attached SA.
+     - Otherwise mount a key file: set `HOST_GCS_KEY_PATH=/abs/path/gcs-key.json`, ensure the volume mount in `docker-compose.yml` is uncommented, and set `GCS_SERVICE_ACCOUNT_KEY_PATH=/run/secrets/gcs-key.json`.
+2. Build and start everything:
+   ```bash
+   docker compose up --build
+   ```
+3. Services:
+   - API: http://localhost:${API_PORT:-8080}
+   - Frontend: http://localhost:${WEB_PORT:-8081}
+   - Postgres/Redis run internally; Postgres data persists in the `postgres_data` volume.
+
+Compose files:
+- Stack: [`../docker-compose.yml`](../docker-compose.yml)
+- Env template: [`../compose.env.example`](../compose.env.example)
+
 ## API Testing
 
 ### Quick Start Guide

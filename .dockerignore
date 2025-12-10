@@ -1,0 +1,13 @@
+target
+.git
+.gitignore
+.mvn
+**/.idea
+**/.vscode
+**/node_modules
+*.iml
+.env
+.env.*
+temp
+data
+

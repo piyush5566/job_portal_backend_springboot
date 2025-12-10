@@ -53,3 +53,4 @@ src/test/java/com/jobportal/util/JwtSecretGenerator.class
 .env.local
 .env.*.local
 src/main/resources/jobportal-480215-ed6b4c762ebe.json
+application-docker.properties

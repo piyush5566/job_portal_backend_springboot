@@ -14,6 +14,7 @@ import org.slf4j.LoggerFactory;
 import java.io.FileInputStream;
 import java.io.InputStream;
 import java.nio.channels.Channels;
+import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 
 public class GoogleCloudStorageService implements StorageService {
@@ -76,7 +77,7 @@ public class GoogleCloudStorageService implements StorageService {
                 if (serviceAccountJson != null && !serviceAccountJson.trim().isEmpty()) {
                     logger.info("Using Service Account JSON from environment variable for GCS authentication");
                     GoogleCredentials credentials = GoogleCredentials.fromStream(
-                        new java.io.ByteArrayInputStream(serviceAccountJson.getBytes())
+                        new java.io.ByteArrayInputStream(serviceAccountJson.getBytes(StandardCharsets.UTF_8))
                     );
                     builder.setProjectId(projectId)
                            .setCredentials(credentials);
